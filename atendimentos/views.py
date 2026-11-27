@@ -1,4 +1,6 @@
-from rest_framework import viewsets
+from django.db import DatabaseError, transaction
+from rest_framework import status, viewsets
+from rest_framework.response import Response
 from .models import (
     Estado,
     Cidade,
@@ -144,6 +146,25 @@ class TratamentoViewSet(viewsets.ModelViewSet):
 class ConsultaViewSet(viewsets.ModelViewSet):
     queryset = Consulta.objects.all()
     serializer_class = ConsultaSerializer
+
+    def create(self, request, *args, **kwargs):
+        try:
+            with transaction.atomic():
+                return super().create(request, *args, **kwargs)
+        except DatabaseError as exc:
+            trigger_message = (
+                "Erro: O plano de saúde do paciente está expirado ou não está vinculado a este paciente."
+            )
+            database_message = f"{exc} {exc.__cause__ or ''}"
+            detail = (
+                trigger_message
+                if trigger_message in database_message
+                else "Não foi possível salvar a consulta. Confira os códigos informados."
+            )
+            return Response(
+                {"detail": detail},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
 
 class PrescricaoViewSet(viewsets.ModelViewSet):

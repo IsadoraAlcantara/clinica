@@ -134,9 +134,18 @@ class TratamentoSerializer(serializers.ModelSerializer):
 
 
 class ConsultaSerializer(serializers.ModelSerializer):
+    # Deixe o MySQL validar o código do plano no trigger. Um campo de relação
+    # padrão do DRF rejeitaria códigos inexistentes antes do INSERT chegar ao banco.
+    cod_plano_saude = serializers.IntegerField(source="cod_plano_saude_id")
+
     class Meta:
         model = Consulta
         fields = "__all__"
+        extra_kwargs = {
+            "data_hora_cria_agendamento": {"required": False, "allow_null": True},
+            "agenda_status": {"required": False, "allow_null": True},
+            "cod_tratamento": {"required": False, "allow_null": True},
+        }
 
 
 class PrescricaoSerializer(serializers.ModelSerializer):
